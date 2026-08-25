@@ -169,6 +169,23 @@ class WasteRepositoryImpl(
         }
     }
 
+    override fun observeAllClassifications(): Flow<List<WasteClassification>> {
+        return localWasteDao.getAllClassifications().map { entities ->
+            entities.map { entity ->
+                WasteClassification(
+                    id = entity.id,
+                    category = entity.category,
+                    item = entity.item,
+                    confidence = entity.confidence,
+                    disposalType = entity.disposalType,
+                    disposalInstruction = entity.disposalInstruction,
+                    imageUrl = entity.localImageUri,
+                    createdAt = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date(entity.createdAt))
+                )
+            }
+        }
+    }
+
     override suspend fun saveClassificationLocally(
         classification: WasteClassification,
         localImageUri: String?

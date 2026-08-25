@@ -9,8 +9,10 @@ import { LiveTrackingView } from "./screens/citizen/LiveTrackingView";
 import { VerificationReviewModal } from "./screens/citizen/VerificationReviewModal";
 import { CivicWalletView } from "./screens/citizen/CivicWalletView";
 import { LeaderboardView } from "./screens/citizen/LeaderboardView";
+import { ExploreScreen } from "./screens/citizen/ExploreScreen";
 import { MyReportsView } from "./screens/citizen/MyReportsView";
 import { ClassifyWasteView } from "./screens/citizen/ClassifyWasteView";
+import { ReportConfirmationModal } from "./screens/citizen/ReportConfirmationModal";
 import { WorkerDashboard } from "./screens/worker/WorkerDashboard";
 import { AdminDashboard } from "./screens/admin/AdminDashboard";
 import { LoginView } from "./screens/auth/LoginView";
@@ -53,6 +55,7 @@ const MainApp: React.FC = () => {
   const [currentView, setCurrentView] = useState<string>("dashboard");
   const [activeTrackingTicketId, setActiveTrackingTicketId] = useState<string>("");
   const [isReportModalOpen, setIsReportModalOpen] = useState<boolean>(false);
+  const [confirmationReportId, setConfirmationReportId] = useState<string | null>(null);
   const [verificationTicketId, setVerificationTicketId] = useState<string | null>(null);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState<boolean>(false);
 
@@ -183,6 +186,10 @@ const MainApp: React.FC = () => {
 
                 {currentView === "wallet" && <CivicWalletView />}
 
+                {currentView === "explore" && (
+                  <ExploreScreen onNavigateToReport={() => setIsReportModalOpen(true)} />
+                )}
+
                 {currentView === "leaderboard" && <LeaderboardView />}
 
                 {currentView === "my_reports" && (
@@ -238,9 +245,9 @@ const MainApp: React.FC = () => {
           {/* 3. Explore */}
           <button
             id="tab-explore"
-            onClick={() => setCurrentView("leaderboard")}
+            onClick={() => setCurrentView("explore")}
             className={`flex flex-col items-center py-1 px-3 rounded-xl transition-colors ${
-              currentView === "leaderboard"
+              currentView === "explore"
                 ? "text-[#166534] bg-[#E8F5E9] font-bold"
                 : "text-[#647067] hover:text-[#17211B] font-medium"
             }`}
@@ -284,12 +291,31 @@ const MainApp: React.FC = () => {
         isOpen={isReportModalOpen}
         onClose={() => setIsReportModalOpen(false)}
         onSuccess={(reportId) => {
+          setIsReportModalOpen(false);
+          setConfirmationReportId(reportId);
+        }}
+      />
+
+      <ReportConfirmationModal
+        isOpen={!!confirmationReportId}
+        reportId={confirmationReportId}
+        onClose={() => setConfirmationReportId(null)}
+        onViewReport={(reportId) => {
+          setConfirmationReportId(null);
           const matchingTicket = tickets.find((t) => t.reportId === reportId);
           if (matchingTicket) {
             handleNavigate("tracking", matchingTicket.id);
           } else {
             handleNavigate("my_reports");
           }
+        }}
+        onViewOfflineReports={() => {
+          setConfirmationReportId(null);
+          handleNavigate("my_reports");
+        }}
+        onBackToHome={() => {
+          setConfirmationReportId(null);
+          handleNavigate("dashboard");
         }}
       />
 

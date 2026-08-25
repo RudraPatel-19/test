@@ -604,6 +604,547 @@ app.post("/api/reports/sync", async (req, res) => {
   }
 });
 
+// ----------------------------------------------------
+// Screen 10 / 11: Collection Points Store & Endpoints
+// ----------------------------------------------------
+interface StoredCollectionPoint {
+  id: string;
+  name: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+  type: string;
+  acceptedWaste: string[];
+  isOpen: boolean;
+  operatingHours: string;
+  ward: string;
+  contactPhone: string;
+}
+
+const collectionPointsStore: StoredCollectionPoint[] = [
+  {
+    id: "cp_01",
+    name: "Central Civic Resource Hub",
+    address: "104 MG Road, Central Ward",
+    latitude: 12.9716,
+    longitude: 77.5946,
+    type: "Recycling Hub",
+    acceptedWaste: ["Plastic", "Paper", "Glass", "Metal", "E-Waste"],
+    isOpen: true,
+    operatingHours: "08:00 AM - 06:00 PM",
+    ward: "Ward 04",
+    contactPhone: "+91 80 2558 9000"
+  },
+  {
+    id: "cp_02",
+    name: "Metro Green Composting Depot",
+    address: "45 Commercial St, North Ward",
+    latitude: 12.9785,
+    longitude: 77.6021,
+    type: "Organic Drop-off",
+    acceptedWaste: ["Organic", "Paper"],
+    isOpen: true,
+    operatingHours: "07:00 AM - 04:00 PM",
+    ward: "Ward 02",
+    contactPhone: "+91 80 2559 1234"
+  },
+  {
+    id: "cp_03",
+    name: "EcoPoint Electronic & Hazardous Station",
+    address: "88 Residency Road, South Ward",
+    latitude: 12.9642,
+    longitude: 77.5873,
+    type: "Hazardous & E-Waste",
+    acceptedWaste: ["E-Waste", "Hazardous", "Metal"],
+    isOpen: true,
+    operatingHours: "09:00 AM - 05:00 PM",
+    ward: "Ward 07",
+    contactPhone: "+91 80 2556 4567"
+  },
+  {
+    id: "cp_04",
+    name: "Suburban Circular Drop-off",
+    address: "21 Malleshwaram 8th Cross, West Ward",
+    latitude: 12.9830,
+    longitude: 77.5750,
+    type: "Recycling Hub",
+    acceptedWaste: ["Plastic", "Paper", "Metal", "Glass"],
+    isOpen: true,
+    operatingHours: "08:30 AM - 05:30 PM",
+    ward: "Ward 11",
+    contactPhone: "+91 80 2334 7890"
+  },
+  {
+    id: "cp_05",
+    name: "Ward 05 Zero-Waste Pavilion",
+    address: "12 Indiranagar 100ft Road, East Ward",
+    latitude: 12.9610,
+    longitude: 77.6105,
+    type: "Community Pavilion",
+    acceptedWaste: ["Plastic", "Paper", "Organic", "Metal"],
+    isOpen: true,
+    operatingHours: "08:00 AM - 06:00 PM",
+    ward: "Ward 05",
+    contactPhone: "+91 80 2520 1122"
+  }
+];
+
+app.get("/api/collection-points/nearby", (req, res) => {
+  const { category, search } = req.query;
+  let items = [...collectionPointsStore];
+
+  if (category && category !== "All") {
+    const catStr = category.toString().toLowerCase();
+    items = items.filter((cp) =>
+      cp.acceptedWaste.some((w) => w.toLowerCase().includes(catStr)) ||
+      cp.type.toLowerCase().includes(catStr)
+    );
+  }
+
+  if (search) {
+    const s = search.toString().toLowerCase();
+    items = items.filter((cp) =>
+      cp.name.toLowerCase().includes(s) ||
+      cp.address.toLowerCase().includes(s) ||
+      cp.ward.toLowerCase().includes(s) ||
+      cp.acceptedWaste.some((w) => w.toLowerCase().includes(s))
+    );
+  }
+
+  res.json({
+    success: true,
+    items
+  });
+});
+
+app.get("/api/collection-points/:id", (req, res) => {
+  const point = collectionPointsStore.find((cp) => cp.id === req.params.id);
+  if (!point) {
+    return res.status(404).json({
+      success: false,
+      error: "Collection point not found."
+    });
+  }
+  res.json({
+    success: true,
+    collectionPoint: point
+  });
+});
+
+app.get("/api/collection-points/:id/availability", (req, res) => {
+  const point = collectionPointsStore.find((cp) => cp.id === req.params.id);
+  if (!point) {
+    return res.status(404).json({
+      success: false,
+      error: "Collection point not found."
+    });
+  }
+
+  const requestedDate = req.query.date ? req.query.date.toString() : new Date().toISOString().slice(0, 10);
+  
+  // Return standard municipal pickup slots for the date
+  const slots = [
+    { id: "slot_01", timeText: "09:00 AM – 11:00 AM", available: true, capacityRemaining: 8 },
+    { id: "slot_02", timeText: "11:00 AM – 01:00 PM", available: true, capacityRemaining: 6 },
+    { id: "slot_03", timeText: "02:00 PM – 04:00 PM", available: true, capacityRemaining: 10 },
+    { id: "slot_04", timeText: "04:00 PM – 06:00 PM", available: true, capacityRemaining: 4 }
+  ];
+
+  res.json({
+    success: true,
+    collectionPointId: point.id,
+    date: requestedDate,
+    slots
+  });
+});
+
+// ----------------------------------------------------
+// Screen 12 & 13: Collection Requests Store & Endpoints
+// ----------------------------------------------------
+interface StoredCollectionRequest {
+  id: string;
+  citizenId: string;
+  citizenName: string;
+  collectionPointId: string;
+  collectionPointName: string;
+  wasteCategoryId: string;
+  wasteCategoryName: string;
+  quantity: number;
+  unit: string;
+  latitude: number;
+  longitude: number;
+  accuracy?: number;
+  address: string;
+  preferredDate: string; // YYYY-MM-DD
+  preferredTimeSlotId?: string;
+  preferredTimeSlotText: string;
+  notes?: string;
+  status: "REQUESTED" | "ASSIGNED" | "IN_PROGRESS" | "COLLECTED" | "CANCELLED" | "RESCHEDULE_REQUESTED";
+  scheduledDate: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+const collectionRequestsStore: StoredCollectionRequest[] = [
+  {
+    id: "REQ-20260826-1021",
+    citizenId: "citizen_1",
+    citizenName: "Aarav Sharma",
+    collectionPointId: "cp_01",
+    collectionPointName: "Central Civic Resource Hub",
+    wasteCategoryId: "plastic",
+    wasteCategoryName: "Plastic",
+    quantity: 8,
+    unit: "kg",
+    latitude: 12.9716,
+    longitude: 77.5946,
+    accuracy: 4.2,
+    address: "MG Road, Flat 402, Central Ward",
+    preferredDate: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
+    preferredTimeSlotId: "slot_01",
+    preferredTimeSlotText: "09:00 AM – 11:00 AM",
+    notes: "Bundled in two blue recycling bags near front entrance.",
+    status: "REQUESTED",
+    scheduledDate: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
+    createdAt: new Date(Date.now() - 3600000 * 3).toISOString(),
+    updatedAt: new Date(Date.now() - 3600000 * 3).toISOString()
+  },
+  {
+    id: "REQ-20260828-4089",
+    citizenId: "citizen_1",
+    citizenName: "Aarav Sharma",
+    collectionPointId: "cp_02",
+    collectionPointName: "Indiranagar Eco Recovery Depot",
+    wasteCategoryId: "e_waste",
+    wasteCategoryName: "E-Waste",
+    quantity: 3,
+    unit: "items",
+    latitude: 12.9784,
+    longitude: 77.6408,
+    accuracy: 3.8,
+    address: "12th Main Road, 100ft Road, Indiranagar",
+    preferredDate: new Date(Date.now() + 86400000 * 3).toISOString().slice(0, 10),
+    preferredTimeSlotId: "slot_03",
+    preferredTimeSlotText: "02:00 PM – 04:00 PM",
+    notes: "Old router and two broken laptop chargers packed in a cardboard box.",
+    status: "ASSIGNED",
+    scheduledDate: new Date(Date.now() + 86400000 * 3).toISOString().slice(0, 10),
+    createdAt: new Date(Date.now() - 3600000 * 12).toISOString(),
+    updatedAt: new Date(Date.now() - 3600000 * 5).toISOString()
+  },
+  {
+    id: "REQ-20260820-2104",
+    citizenId: "citizen_1",
+    citizenName: "Aarav Sharma",
+    collectionPointId: "cp_01",
+    collectionPointName: "Central Civic Resource Hub",
+    wasteCategoryId: "paper",
+    wasteCategoryName: "Paper & Cardboard",
+    quantity: 12,
+    unit: "kg",
+    latitude: 12.9716,
+    longitude: 77.5946,
+    accuracy: 4.0,
+    address: "MG Road, Flat 402, Central Ward",
+    preferredDate: new Date(Date.now() - 86400000 * 5).toISOString().slice(0, 10),
+    preferredTimeSlotId: "slot_02",
+    preferredTimeSlotText: "11:00 AM – 01:00 PM",
+    notes: "Newspaper stacks tied with jute string.",
+    status: "COLLECTED",
+    scheduledDate: new Date(Date.now() - 86400000 * 5).toISOString().slice(0, 10),
+    createdAt: new Date(Date.now() - 86400000 * 6).toISOString(),
+    updatedAt: new Date(Date.now() - 86400000 * 5 + 3600000 * 2).toISOString()
+  },
+  {
+    id: "REQ-20260814-1180",
+    citizenId: "citizen_1",
+    citizenName: "Aarav Sharma",
+    collectionPointId: "cp_03",
+    collectionPointName: "Koramangala Community Compost Center",
+    wasteCategoryId: "organic",
+    wasteCategoryName: "Organic Waste",
+    quantity: 6,
+    unit: "kg",
+    latitude: 12.9352,
+    longitude: 77.6245,
+    accuracy: 5.0,
+    address: "80 Feet Rd, 4th Block, Koramangala",
+    preferredDate: new Date(Date.now() - 86400000 * 11).toISOString().slice(0, 10),
+    preferredTimeSlotId: "slot_01",
+    preferredTimeSlotText: "09:00 AM – 11:00 AM",
+    notes: "Garden pruning and plant leaves.",
+    status: "CANCELLED",
+    scheduledDate: new Date(Date.now() - 86400000 * 11).toISOString().slice(0, 10),
+    createdAt: new Date(Date.now() - 86400000 * 12).toISOString(),
+    updatedAt: new Date(Date.now() - 86400000 * 11).toISOString()
+  }
+];
+
+function generateCollectionRequestId(): string {
+  const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+  const randNum = Math.floor(1000 + Math.random() * 9000);
+  return `REQ-${dateStr}-${randNum}`;
+}
+
+app.post("/api/collection-requests", (req, res) => {
+  try {
+    const {
+      collectionPointId,
+      wasteCategoryId,
+      quantity,
+      unit,
+      latitude,
+      longitude,
+      accuracy,
+      address,
+      preferredDate,
+      preferredTimeSlotId,
+      preferredTimeSlotText,
+      notes,
+      citizenId,
+      citizenName
+    } = req.body;
+
+    if (!collectionPointId) {
+      return res.status(400).json({
+        success: false,
+        error: "Collection point is required."
+      });
+    }
+
+    if (!wasteCategoryId) {
+      return res.status(400).json({
+        success: false,
+        error: "Waste category is required."
+      });
+    }
+
+    const numQuantity = parseFloat(quantity);
+    if (isNaN(numQuantity) || numQuantity <= 0) {
+      return res.status(400).json({
+        success: false,
+        error: "Enter a valid positive quantity."
+      });
+    }
+
+    if (!preferredDate) {
+      return res.status(400).json({
+        success: false,
+        error: "Preferred pickup date is required."
+      });
+    }
+
+    // Validate that preferredDate is not in the past
+    const todayStr = new Date().toISOString().slice(0, 10);
+    if (preferredDate < todayStr) {
+      return res.status(400).json({
+        success: false,
+        error: "Preferred pickup date cannot be in the past."
+      });
+    }
+
+    const effectiveCitizenId = citizenId || "citizen_1";
+    const effectiveCitizenName = citizenName || "Aarav Sharma";
+
+    // Duplicate protection: Check if an active request exists for same citizen, location/point, category, and date
+    const duplicate = collectionRequestsStore.find(
+      (r) =>
+        r.citizenId === effectiveCitizenId &&
+        r.collectionPointId === collectionPointId &&
+        r.wasteCategoryId.toLowerCase() === wasteCategoryId.toString().toLowerCase() &&
+        r.preferredDate === preferredDate &&
+        (r.status === "REQUESTED" || r.status === "ASSIGNED" || r.status === "IN_PROGRESS")
+    );
+
+    if (duplicate) {
+      return res.status(409).json({
+        success: false,
+        duplicate: true,
+        existingRequestId: duplicate.id,
+        error: "You already have an active collection request for this location, waste type, and date."
+      });
+    }
+
+    // Find collection point name
+    const foundPoint = collectionPointsStore.find((cp) => cp.id === collectionPointId);
+    const collectionPointName = foundPoint?.name || "Municipal Collection Point";
+
+    const requestId = generateCollectionRequestId();
+    const nowIso = new Date().toISOString();
+
+    const newRequest: StoredCollectionRequest = {
+      id: requestId,
+      citizenId: effectiveCitizenId,
+      citizenName: effectiveCitizenName,
+      collectionPointId,
+      collectionPointName,
+      wasteCategoryId: wasteCategoryId.toString().toLowerCase(),
+      wasteCategoryName: wasteCategoryId.toString().charAt(0).toUpperCase() + wasteCategoryId.toString().slice(1),
+      quantity: Math.round(numQuantity * 10) / 10,
+      unit: (unit || "kg").toString(),
+      latitude: parseFloat(latitude) || 12.9716,
+      longitude: parseFloat(longitude) || 77.5946,
+      accuracy: accuracy ? parseFloat(accuracy) : 5.0,
+      address: (address || "Reported Pickup Address").toString().trim(),
+      preferredDate,
+      preferredTimeSlotId: preferredTimeSlotId || "slot_01",
+      preferredTimeSlotText: preferredTimeSlotText || "09:00 AM – 11:00 AM",
+      notes: notes ? notes.toString().trim() : undefined,
+      status: "REQUESTED",
+      scheduledDate: preferredDate,
+      createdAt: nowIso,
+      updatedAt: nowIso
+    };
+
+    collectionRequestsStore.unshift(newRequest);
+
+    return res.status(201).json({
+      success: true,
+      request: newRequest
+    });
+  } catch (error: any) {
+    console.error("Failed to create collection request:", error?.message || error);
+    return res.status(500).json({
+      success: false,
+      error: "Internal server error creating collection request."
+    });
+  }
+});
+
+app.get("/api/collection-requests", (req, res) => {
+  const { citizenId, status } = req.query;
+  let results = [...collectionRequestsStore];
+
+  if (citizenId) {
+    results = results.filter((r) => r.citizenId === citizenId.toString());
+  }
+
+  if (status) {
+    results = results.filter((r) => r.status.toLowerCase() === status.toString().toLowerCase());
+  }
+
+  res.json({
+    success: true,
+    data: results,
+    count: results.length
+  });
+});
+
+app.get("/api/collection-requests/:id", (req, res) => {
+  const found = collectionRequestsStore.find((r) => r.id === req.params.id);
+  if (!found) {
+    return res.status(404).json({
+      success: false,
+      error: "Collection request not found."
+    });
+  }
+
+  res.json({
+    success: true,
+    request: found
+  });
+});
+
+app.patch("/api/collection-requests/:id/schedule", (req, res) => {
+  try {
+    const found = collectionRequestsStore.find((r) => r.id === req.params.id);
+    if (!found) {
+      return res.status(404).json({
+        success: false,
+        error: "Collection request not found."
+      });
+    }
+
+    if (found.status === "COLLECTED") {
+      return res.status(400).json({
+        success: false,
+        error: "This pickup has already been completed and can no longer be rescheduled."
+      });
+    }
+
+    if (found.status === "CANCELLED") {
+      return res.status(400).json({
+        success: false,
+        error: "This pickup has been cancelled and cannot be rescheduled."
+      });
+    }
+
+    const { date, timeSlotId, timeSlotText } = req.body;
+    if (!date) {
+      return res.status(400).json({
+        success: false,
+        error: "New pickup date is required."
+      });
+    }
+
+    const todayStr = new Date().toISOString().slice(0, 10);
+    if (date < todayStr) {
+      return res.status(400).json({
+        success: false,
+        error: "New pickup date cannot be in the past."
+      });
+    }
+
+    found.preferredDate = date;
+    found.scheduledDate = date;
+    if (timeSlotId) found.preferredTimeSlotId = timeSlotId;
+    if (timeSlotText) found.preferredTimeSlotText = timeSlotText;
+    found.status = "RESCHEDULE_REQUESTED";
+    found.updatedAt = new Date().toISOString();
+
+    return res.json({
+      success: true,
+      message: "Pickup rescheduled successfully.",
+      request: found
+    });
+  } catch (error: any) {
+    return res.status(500).json({
+      success: false,
+      error: "Internal server error rescheduling pickup."
+    });
+  }
+});
+
+app.post("/api/collection-requests/:id/cancel", (req, res) => {
+  try {
+    const found = collectionRequestsStore.find((r) => r.id === req.params.id);
+    if (!found) {
+      return res.status(404).json({
+        success: false,
+        error: "Collection request not found."
+      });
+    }
+
+    if (found.status === "COLLECTED") {
+      return res.status(400).json({
+        success: false,
+        error: "This pickup can no longer be cancelled as it is already collected."
+      });
+    }
+
+    if (found.status === "CANCELLED") {
+      return res.status(400).json({
+        success: false,
+        error: "This pickup has already been cancelled."
+      });
+    }
+
+    found.status = "CANCELLED";
+    found.updatedAt = new Date().toISOString();
+
+    return res.json({
+      success: true,
+      message: "Pickup cancelled successfully.",
+      request: found
+    });
+  } catch (error: any) {
+    return res.status(500).json({
+      success: false,
+      error: "Internal server error cancelling pickup."
+    });
+  }
+});
+
 
 // Waste Analysis API endpoint (Gemini Flash)
 app.post("/api/gemini/analyze", async (req, res) => {

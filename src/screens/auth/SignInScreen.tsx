@@ -196,14 +196,6 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({
             )}
           </button>
         </form>
-
-        {/* Demo Fast Account Helpers */}
-        <div className="mt-8 pt-6 border-t border-[#E2ECE6]/80 text-center">
-          <p className="text-xs text-[#647067] mb-2 font-medium">Quick Prototype Hint:</p>
-          <div className="text-[11px] bg-[#E8F5E9] text-[#166534] p-2.5 rounded-xl inline-block border border-[#C8E6C9]">
-            💡 New? Tap <strong>Create Account</strong> below or use your custom credentials.
-          </div>
-        </div>
       </div>
 
       {/* Footer link */}

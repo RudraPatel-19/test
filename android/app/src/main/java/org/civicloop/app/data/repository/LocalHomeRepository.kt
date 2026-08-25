@@ -54,21 +54,27 @@ class LocalHomeRepository(
                     address = "Sector 4 Civic Boulevard",
                     type = "Smart Recycling Hub",
                     distanceKm = 0.6,
-                    latitude = 37.7749,
-                    longitude = -122.4194,
+                    latitude = 12.9750,
+                    longitude = 77.6050,
                     isOpen = true,
-                    operatingHours = "7:00 AM - 7:00 PM"
+                    operatingHours = "7:00 AM - 7:00 PM",
+                    acceptedWaste = "Plastic, Paper, Metal, Glass",
+                    ward = "Ward 04",
+                    contactPhone = "+91 80 2558 9101"
                 ),
                 CollectionPointEntity(
                     id = "cp_2",
                     name = "GreenWay Organic Drop-off",
-                    address = "12 Market Street",
-                    type = "Compost & Organic",
+                    address = "12 Market Street, Indiranagar",
+                    type = "Compost & Organic Hub",
                     distanceKm = 1.2,
-                    latitude = 37.7833,
-                    longitude = -122.4167,
+                    latitude = 12.9710,
+                    longitude = 77.5990,
                     isOpen = true,
-                    operatingHours = "8:00 AM - 6:00 PM"
+                    operatingHours = "8:00 AM - 6:00 PM",
+                    acceptedWaste = "Organic, Garden Waste, Food Scraps",
+                    ward = "Ward 04",
+                    contactPhone = "+91 80 2558 9202"
                 ),
                 CollectionPointEntity(
                     id = "cp_3",
@@ -76,10 +82,27 @@ class LocalHomeRepository(
                     address = "Industrial Area Gate 3",
                     type = "E-Waste & Battery Depot",
                     distanceKm = 2.4,
-                    latitude = 37.7650,
-                    longitude = -122.4250,
+                    latitude = 12.9640,
+                    longitude = 77.6120,
                     isOpen = false,
-                    operatingHours = "9:00 AM - 5:00 PM"
+                    operatingHours = "9:00 AM - 5:00 PM",
+                    acceptedWaste = "E-Waste, Metal, Hazardous",
+                    ward = "Ward 04",
+                    contactPhone = "+91 80 2558 9303"
+                ),
+                CollectionPointEntity(
+                    id = "cp_4",
+                    name = "Civic Bottle & Glass Deposit Unit",
+                    address = "MG Road Metro Junction",
+                    type = "Reverse Vending Kiosk",
+                    distanceKm = 0.8,
+                    latitude = 12.9770,
+                    longitude = 77.6080,
+                    isOpen = true,
+                    operatingHours = "24 Hours Open",
+                    acceptedWaste = "Glass, Plastic, Metal",
+                    ward = "Ward 04",
+                    contactPhone = "+91 80 2558 9404"
                 )
             )
             collectionPointDao.insertCollectionPoints(samplePoints)

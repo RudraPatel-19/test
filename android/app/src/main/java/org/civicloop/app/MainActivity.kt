@@ -10,8 +10,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import org.civicloop.app.ui.activity.ActivityViewModel
 import org.civicloop.app.ui.auth.AuthViewModel
 import org.civicloop.app.ui.classify.ClassifyWasteViewModel
+import org.civicloop.app.ui.explore.ExploreViewModel
 import org.civicloop.app.ui.home.HomeViewModel
 import org.civicloop.app.ui.navigation.CivicLoopAppNavHost
 import org.civicloop.app.ui.theme.BackgroundLight
@@ -58,6 +60,42 @@ class MainActivity : ComponentActivity() {
             }
         )[ClassifyWasteViewModel::class.java]
 
+        val reportWasteViewModel = ViewModelProvider(
+            this,
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                    return org.civicloop.app.ui.report.ReportWasteViewModel(app.reportRepository) as T
+                }
+            }
+        )[org.civicloop.app.ui.report.ReportWasteViewModel::class.java]
+
+        val exploreViewModel = ViewModelProvider(
+            this,
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                    return ExploreViewModel(app.exploreRepository) as T
+                }
+            }
+        )[ExploreViewModel::class.java]
+
+        val activityViewModel = ViewModelProvider(
+            this,
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                    return ActivityViewModel(
+                        reportRepository = app.reportRepository,
+                        wasteRepository = app.wasteRepository,
+                        collectionRepository = app.collectionRepository,
+                        activityDao = app.database.activityDao(),
+                        sessionManager = app.sessionManager
+                    ) as T
+                }
+            }
+        )[ActivityViewModel::class.java]
+
         setContent {
             CivicLoopTheme {
                 Surface(
@@ -67,7 +105,13 @@ class MainActivity : ComponentActivity() {
                     CivicLoopAppNavHost(
                         authViewModel = authViewModel,
                         homeViewModel = homeViewModel,
-                        classifyWasteViewModel = classifyWasteViewModel
+                        classifyWasteViewModel = classifyWasteViewModel,
+                        reportWasteViewModel = reportWasteViewModel,
+                        reportRepository = app.reportRepository,
+                        exploreViewModel = exploreViewModel,
+                        exploreRepository = app.exploreRepository,
+                        collectionRepository = app.collectionRepository,
+                        activityViewModel = activityViewModel
                     )
                 }
             }

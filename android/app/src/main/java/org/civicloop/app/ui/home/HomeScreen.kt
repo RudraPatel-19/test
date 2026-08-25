@@ -31,6 +31,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.civicloop.app.ui.activity.ActivityScreen
+import org.civicloop.app.ui.activity.ActivityViewModel
+import org.civicloop.app.ui.explore.ExploreScreen
+import org.civicloop.app.ui.explore.ExploreViewModel
 import org.civicloop.app.ui.home.components.ActivityPlaceholderScreen
 import org.civicloop.app.ui.home.components.CivicBottomNavigation
 import org.civicloop.app.ui.home.components.ClassifyWastePlaceholderScreen
@@ -53,27 +57,86 @@ fun HomeScreen(
     viewModel: HomeViewModel,
     onSignOut: () -> Unit,
     onNavigateToClassify: () -> Unit = {},
+    onNavigateToReportWaste: () -> Unit = {},
+    onNavigateToActivity: () -> Unit = {},
+    onNavigateToPickupSchedule: (String?) -> Unit = {},
+    onNavigateToCollectionPointDetails: (String) -> Unit = {},
+    onNavigateToReportDetails: (String) -> Unit = {},
+    exploreViewModel: ExploreViewModel? = null,
+    activityViewModel: ActivityViewModel? = null,
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsState()
 
     when (state.selectedTab) {
         HomeNavigationTab.Report -> {
-            ReportPlaceholderScreen(
-                onBack = { viewModel.selectTab(HomeNavigationTab.Home) }
-            )
+            // Directly trigger report waste navigation and revert tab to Home so state stays clean
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                viewModel.selectTab(HomeNavigationTab.Home)
+                onNavigateToReportWaste()
+            }
         }
 
         HomeNavigationTab.Explore -> {
-            ExplorePlaceholderScreen(
-                onBack = { viewModel.selectTab(HomeNavigationTab.Home) }
-            )
+            if (exploreViewModel != null) {
+                Scaffold(
+                    modifier = modifier
+                        .fillMaxSize()
+                        .background(BackgroundLight),
+                    containerColor = BackgroundLight,
+                    bottomBar = {
+                        CivicBottomNavigation(
+                            currentTab = state.selectedTab,
+                            onTabSelected = { viewModel.selectTab(it) }
+                        )
+                    }
+                ) { innerPadding ->
+                    ExploreScreen(
+                        viewModel = exploreViewModel,
+                        onNavigateToDetails = onNavigateToCollectionPointDetails,
+                        onNavigateToReportDetails = onNavigateToReportDetails,
+                        modifier = Modifier.padding(innerPadding)
+                    )
+                }
+            } else {
+                ExplorePlaceholderScreen(
+                    onBack = { viewModel.selectTab(HomeNavigationTab.Home) }
+                )
+            }
         }
 
         HomeNavigationTab.Activity -> {
-            ActivityPlaceholderScreen(
-                onBack = { viewModel.selectTab(HomeNavigationTab.Home) }
-            )
+            if (activityViewModel != null) {
+                Scaffold(
+                    modifier = modifier
+                        .fillMaxSize()
+                        .background(BackgroundLight),
+                    containerColor = BackgroundLight,
+                    bottomBar = {
+                        CivicBottomNavigation(
+                            currentTab = state.selectedTab,
+                            onTabSelected = { viewModel.selectTab(it) }
+                        )
+                    }
+                ) { innerPadding ->
+                    ActivityScreen(
+                        viewModel = activityViewModel,
+                        onNavigateBack = null,
+                        onNavigateToReportDetails = onNavigateToReportDetails,
+                        onNavigateToPickupSchedule = onNavigateToPickupSchedule,
+                        onNavigateToClassify = onNavigateToClassify,
+                        onNavigateToReportWaste = onNavigateToReportWaste,
+                        onNavigateToRequestCollection = {
+                            viewModel.selectTab(HomeNavigationTab.Explore)
+                        },
+                        modifier = Modifier.padding(innerPadding)
+                    )
+                }
+            } else {
+                ActivityPlaceholderScreen(
+                    onBack = { viewModel.selectTab(HomeNavigationTab.Home) }
+                )
+            }
         }
 
         HomeNavigationTab.Profile -> {
@@ -192,8 +255,8 @@ fun HomeScreen(
                                 item {
                                     QuickActionsSection(
                                         onClassifyWaste = onNavigateToClassify,
-                                        onReportWaste = { viewModel.selectTab(HomeNavigationTab.Report) },
-                                        onRequestCollection = { viewModel.selectTab(HomeNavigationTab.Report) }
+                                        onReportWaste = onNavigateToReportWaste,
+                                        onRequestCollection = { onNavigateToPickupSchedule(null) }
                                     )
                                 }
 

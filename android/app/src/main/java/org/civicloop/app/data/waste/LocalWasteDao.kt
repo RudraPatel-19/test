@@ -13,6 +13,9 @@ interface LocalWasteDao {
     @Query("SELECT * FROM waste_classifications ORDER BY createdAt DESC LIMIT :limit")
     fun getRecentClassifications(limit: Int = 5): Flow<List<LocalWasteClassificationEntity>>
 
+    @Query("SELECT * FROM waste_classifications ORDER BY createdAt DESC")
+    fun getAllClassifications(): Flow<List<LocalWasteClassificationEntity>>
+
     @Query("SELECT * FROM waste_classifications WHERE id = :id LIMIT 1")
     suspend fun getClassificationById(id: String): LocalWasteClassificationEntity?
 

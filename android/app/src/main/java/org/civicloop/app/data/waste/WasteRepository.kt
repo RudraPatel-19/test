@@ -14,6 +14,8 @@ interface WasteRepository {
 
     fun observeRecentClassifications(): Flow<List<WasteClassification>>
 
+    fun observeAllClassifications(): Flow<List<WasteClassification>>
+
     suspend fun saveClassificationLocally(
         classification: WasteClassification,
         localImageUri: String? = null

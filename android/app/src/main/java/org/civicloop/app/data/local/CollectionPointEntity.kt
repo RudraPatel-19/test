@@ -14,5 +14,8 @@ data class CollectionPointEntity(
     val latitude: Double,
     val longitude: Double,
     val isOpen: Boolean = true,
-    val operatingHours: String = "8:00 AM - 6:00 PM"
+    val operatingHours: String = "8:00 AM - 6:00 PM",
+    val acceptedWaste: String = "Plastic, Paper, Metal",
+    val ward: String = "Ward 04",
+    val contactPhone: String = "+91 80 2558 9000"
 )

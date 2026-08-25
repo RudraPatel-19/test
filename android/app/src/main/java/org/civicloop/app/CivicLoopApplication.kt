@@ -2,6 +2,12 @@ package org.civicloop.app
 
 import android.app.Application
 import okhttp3.OkHttpClient
+import org.civicloop.app.data.collection.CollectionApi
+import org.civicloop.app.data.collection.CollectionRepository
+import org.civicloop.app.data.collection.CollectionRepositoryImpl
+import org.civicloop.app.data.explore.ExploreApi
+import org.civicloop.app.data.explore.ExploreRepository
+import org.civicloop.app.data.explore.LocalExploreRepository
 import org.civicloop.app.data.local.CivicLoopDatabase
 import org.civicloop.app.data.local.SessionManager
 import org.civicloop.app.data.report.ReportApi
@@ -47,6 +53,10 @@ class CivicLoopApplication : Application() {
         retrofit.create(ReportApi::class.java)
     }
 
+    val exploreApi: ExploreApi by lazy {
+        retrofit.create(ExploreApi::class.java)
+    }
+
     val authRepository: AuthRepository by lazy {
         LocalAuthRepository(database.userDao(), sessionManager)
     }
@@ -68,6 +78,27 @@ class CivicLoopApplication : Application() {
         ReportRepositoryImpl(
             reportApi = reportApi,
             localReportDao = database.localReportDao(),
+            activityDao = database.activityDao(),
+            sessionManager = sessionManager
+        )
+    }
+
+    val exploreRepository: ExploreRepository by lazy {
+        LocalExploreRepository(
+            exploreApi = exploreApi,
+            collectionPointDao = database.collectionPointDao(),
+            localReportDao = database.localReportDao()
+        )
+    }
+
+    val collectionApi: CollectionApi by lazy {
+        retrofit.create(CollectionApi::class.java)
+    }
+
+    val collectionRepository: CollectionRepository by lazy {
+        CollectionRepositoryImpl(
+            collectionApi = collectionApi,
+            exploreRepository = exploreRepository,
             activityDao = database.activityDao(),
             sessionManager = sessionManager
         )

@@ -182,7 +182,7 @@ export const CitizenHomeDashboard: React.FC<CitizenHomeDashboardProps> = ({
           {/* Tertiary Action: Request Pickup (White / Outlined) */}
           <button
             id="quick-action-request-collection"
-            onClick={() => onNavigate("my_reports")}
+            onClick={() => onNavigate("explore")}
             className="p-3.5 rounded-2xl bg-white border border-[#D9EADB] hover:bg-[#F7F9F7] text-left transition-colors flex flex-col justify-between space-y-3 cursor-pointer group"
           >
             <div className="w-9 h-9 rounded-xl bg-[#F1F5F2] flex items-center justify-center text-[#17211B]">
@@ -242,8 +242,8 @@ export const CitizenHomeDashboard: React.FC<CitizenHomeDashboardProps> = ({
             </div>
 
             <button
-              onClick={() => onNavigate("my_reports")}
-              className="text-xs font-bold text-[#166534] hover:text-[#145a2f] flex items-center gap-1"
+              onClick={() => onNavigate("explore")}
+              className="text-xs font-bold text-[#166534] hover:text-[#145a2f] flex items-center gap-1 cursor-pointer"
             >
               View Map <ArrowRight className="w-3.5 h-3.5" />
             </button>
