@@ -1,0 +1,6 @@
+{
+  "name": "CivicLoop",
+  "description": "Don't Just Report Waste. Close the Loop.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
